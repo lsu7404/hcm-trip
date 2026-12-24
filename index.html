@@ -2,6 +2,11 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#0b6b55">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="호치민">
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>호치민 여행 수첩</title>
@@ -148,5 +153,6 @@ function boot(s){if(s.tab)tab(cur=s.tab);for(const k of ["amt","memo","type","ca
 hot?.snapshot?.(()=>({tab:cur,amt:$("amt").value,memo:$("memo").value,type:$("type").value,cat:$("cat").value}));
 hot?.ready?hot.ready(boot):boot(hot?.data??{});
 </script>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
 </body>
 </html>
