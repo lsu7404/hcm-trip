@@ -56,10 +56,11 @@ nav button[aria-selected="true"]{background:var(--main);color:var(--on)}
 <div class="row mute" id="shared" hidden><span id="codeshow" style="flex:1 1 100%"></span><button type="button" id="copycode">코드 복사</button><button type="button" id="leave">코드 바꾸기</button></div>
 
 <section id="t-money">
-<style>#t-money,#t-plan,#t-map{display:flex;flex-direction:column;gap:10px}#list div.item{display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}#list .amt{text-align:right;white-space:nowrap}#list .plus{color:var(--main);font-weight:800}#list button{padding:2px 8px;font-size:12px}</style>
+<style>#t-money,#t-plan,#t-map{display:flex;flex-direction:column;gap:10px}#list div.item{display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}#list h3{font-size:14px;margin:12px 0 0;display:flex;justify-content:space-between;gap:8px;color:var(--main)}#list .amt{text-align:right;white-space:nowrap}#list .plus{color:var(--main);font-weight:800}#list button{padding:2px 8px;font-size:12px}</style>
 <form class="card row" id="form">
 <select id="type" class="grow" aria-label="종류"><option value="cash">현금 지출</option><option value="card">카드 지출</option><option value="in">환전(현금 충전)</option></select>
 <select id="cat" class="grow" aria-label="분류"><option>식사</option><option>카페</option><option>교통</option><option>마사지</option><option>투어</option><option>쇼핑</option><option>기타</option></select>
+<label class="row" style="flex:1 1 100%"><span class="mute">쓴 날짜</span><input id="date" type="date" class="grow" required></label>
 <input id="amt" class="grow" inputmode="numeric" placeholder="금액 (동)" aria-label="금액 동">
 <input id="memo" class="grow" placeholder="메모" aria-label="메모">
 <div class="mute num" id="preview" style="flex:1 1 100%">금액의 원화 환산이 여기에 보여요</div>
@@ -70,16 +71,29 @@ nav button[aria-selected="true"]{background:var(--main);color:var(--on)}
 </section>
 
 <section id="t-plan" hidden>
-<style>.day h3{margin:0 0 6px;font-size:15px}.day.today{border:2px solid var(--pop)}.day ul{margin:0;padding:0;list-style:none}.day li{display:flex;gap:10px;padding:5px 0}.day time{flex:0 0 52px;color:var(--mute);font-variant-numeric:tabular-nums}</style>
-<div class="card day"><h3>1일차 호캉스 + 1군</h3><ul><li><time>새벽</time><span>도착, 약간 환전</span></li><li><time>낮</time><span>늦잠, 수영장, 마사지</span></li><li><time>저녁</time><span>1군 환전, 응우옌후에 거리</span></li></ul></div>
-<div class="card day"><h3>2일차 메콩강 투어</h3><ul><li><time>06:45</time><span>Grab 호출 (호텔 픽업 안 됨)</span></li><li><time>07:20</time><span>미팅 장소 도착. 시간은 바우처로 확인</span></li><li><time>저녁</time><span>1군에서 놀고 숙소 복귀</span></li></ul></div>
-<div class="card day"><h3>3일차 시장 · 3군 · 쇼핑</h3><ul><li><time>10:00</time><span>벤탄시장</span></li><li><time>11:30</time><span>전쟁박물관</span></li><li><time>13:00</time><span>3군 카페</span></li><li><time>18:00</time><span>롯데마트 떤빈점</span></li><li><time>밤</time><span>공항 이동</span></li></ul></div>
+<style>.day h3{margin:0 0 6px;font-size:15px}.day.today{border:2px solid var(--pop)}.day ul{margin:0;padding:0;list-style:none}.day li{display:flex;gap:10px;padding:5px 0}.day{margin-bottom:8px}.day li>span{flex:1;min-width:0}.day li button{padding:2px 8px;font-size:12px;align-self:flex-start}.day time{flex:0 0 46px;color:var(--mute);font-variant-numeric:tabular-nums}</style>
+<form class="card row" id="pform">
+<select id="pday" aria-label="날"><option value="1">1일차</option><option value="2">2일차</option><option value="3">3일차</option><option value="4">4일차</option><option value="5">5일차</option></select>
+<input id="ptime" class="grow" placeholder="시간 (10:00, 저녁)" aria-label="시간">
+<input id="ptext" placeholder="할 일" aria-label="할 일" style="flex:1 1 100%">
+<button class="go grow" id="psave" type="submit">일정 추가</button>
+<button type="button" id="pcancel" hidden>취소</button>
+</form>
+<div id="days"></div>
+<button type="button" id="pclear">일정 전체 비우기</button>
 <div class="card mute">확인할 것: 숙박 예약, 레이트 체크아웃, 투어 바우처, 입국신고 QR 캡처</div>
 </section>
 
 <section id="t-map" hidden>
-<style>.place a{color:var(--on);background:var(--main);text-decoration:none;border-radius:10px;padding:10px 14px;font-weight:600}.place strong{display:block}.place .row{margin-top:8px}.addr{user-select:all}</style>
+<style>.place a{color:var(--on);background:var(--main);text-decoration:none;border-radius:10px;padding:10px 14px;font-weight:600}.place strong{display:block}.place .row{margin-top:8px}.addr{user-select:all}.find{flex:1 1 40%;text-align:center;padding:11px 8px;border-radius:10px;text-decoration:none;font-weight:600}#finds a.find{border:1px solid var(--line);background:var(--bg);color:var(--ink)}</style>
 <div class="mute">'길찾기'를 누르면 구글 지도가 현재 위치에서 안내해요. 주소는 복사해서 Grab에 붙여넣으세요.</div>
+<div class="card">
+<strong>주변 찾기</strong>
+<select id="area" aria-label="지역" style="width:100%;margin:8px 0"><option value="">내 현재 위치 주변</option><option value="253 Nguyen Van Troi, Phu Nhuan">숙소 주변</option><option value="Dong Khoi, District 1">1군 (동커이·응우옌후에)</option><option value="Ben Thanh Market">벤탄시장 주변</option><option value="District 3, Ho Chi Minh City">3군</option></select>
+<div class="row" id="finds"></div>
+<div class="mute" style="margin-top:8px">구글 지도에서 열려요. 평점과 리뷰 수를 보고 고르세요.</div>
+</div>
+<h2>저장한 장소</h2>
 <div id="places"></div>
 </section>
 </main>
@@ -87,6 +101,11 @@ nav button[aria-selected="true"]{background:var(--main);color:var(--on)}
 <script>
 const $=id=>document.getElementById(id);
 const P=[["숙소 · Eastin Grand","253 Nguyễn Văn Trỗi, Phú Nhuận"],["투어 미팅 장소","112 Trần Hưng Đạo, Quận 1"],["Quý Phi 마사지","284F Nguyễn Trọng Tuyển, Phú Nhuận"],["Oasis Cafe","176/1b Lê Văn Sỹ, Phú Nhuận"],["Eximbank 환전","135 Đồng Khởi, Quận 1"],["응우옌후에 거리","Phố đi bộ Nguyễn Huệ, Quận 1"],["벤탄시장","Chợ Bến Thành, Quận 1"],["전쟁박물관","War Remnants Museum, Quận 3"],["The Melbourne Cafe","137 Nguyễn Đình Chiểu, Quận 3"],["롯데마트 떤빈","20 Cộng Hòa, Tân Bình"],["떤선녓 공항","Tan Son Nhat International Airport"]];
+for(const [label,q] of [["☕ 카페","cafe"],["🍜 맛집","best restaurants"],["💆 마사지","best massage spa"],["📸 관광지","tourist attractions"],["🍺 술집","bar"],["💱 환전","money exchange"],["🏪 편의점","convenience store"],["💊 약국","pharmacy"]]){
+  const a=document.createElement("a");a.className="find";a.textContent=label;a.target="_blank";a.rel="noopener";
+  const set=()=>{const at=$("area").value;a.href="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(at?q+" near "+at:q)};
+  set();$("area").addEventListener("change",set);$("finds").append(a);
+}
 for(const [n,a] of P){
   const d=document.createElement("div");d.className="card place";d.style.marginBottom="8px";
   d.innerHTML='<strong></strong><span class="mute addr"></span><div class="row"><a target="_blank" rel="noopener">길찾기</a><button type="button">주소 복사</button></div>';
@@ -104,6 +123,7 @@ const DB="https://vietnam-756b5-default-rtdb.asia-southeast1.firebasedatabase.ap
 let items=[],armed=null;
 const KEY="hcm-ledger",SKEY="hcm-shared";
 let st={code:"",remote:{},queue:[]};
+const vn=t=>new Date(t+7*36e5).toISOString().slice(0,10);
 const num=v=>Number(String(v).replace(/[^\d.]/g,""))||0;
 const rate=()=>num($("rate").value)||19;
 const d=n=>Math.round(n).toLocaleString("ko-KR")+" ₫";
@@ -116,12 +136,21 @@ function render(){
   $("split").textContent="1인 ≈"+w(spent/(num($("ppl").value)||1));
   const L=$("list");L.textContent="";
   if(!items.length){L.innerHTML="<div class='mute'>먼저 '환전'으로 가진 동을 넣어 주세요.</div>";return}
+  let last="";
   for(const x of [...items].sort((a,b)=>b.at-a.at)){
+    const day=vn(x.at);
+    if(day!==last){
+      last=day;const t=new Date(day+"T00:00:00Z"),h=document.createElement("h3");
+      const sum=items.filter(y=>vn(y.at)===day&&y.type!=="in").reduce((n,y)=>n+y.amt,0);
+      h.innerHTML="<span></span><span class='num'></span>";
+      h.children[0].textContent=(t.getUTCMonth()+1)+"월 "+t.getUTCDate()+"일 ("+"일월화수목금토"[t.getUTCDay()]+")";
+      h.children[1].textContent="지출 "+d(sum);L.append(h);
+    }
     const r=document.createElement("div");r.className="item";
     r.innerHTML="<div><div></div><div class='mute'></div></div><div class='amt num'><div></div><button type='button'></button></div>";
     const [l,m]=r.children[0].children;
     l.textContent=(x.type==="in"?"환전":x.cat)+(x.memo?" · "+x.memo:"");
-    m.textContent=new Date(x.at+7*36e5).toISOString().slice(5,16).replace("T"," ")+" · "+({in:"현금 충전",cash:"현금",card:"카드"})[x.type];
+    m.textContent=(x.nt?"":new Date(x.at+7*36e5).toISOString().slice(11,16)+" · ")+({in:"현금 충전",cash:"현금",card:"카드"})[x.type];
     const [a,b]=r.children[1].children;
     a.textContent=(x.type==="in"?"+":"−")+d(x.amt);if(x.type==="in")a.className="plus";
     b.textContent=armed===x.id?"한 번 더 눌러 삭제":"삭제";
@@ -135,7 +164,7 @@ const url=p=>DB+"/trips/"+encodeURIComponent(st.code)+(p?"/"+p:"")+".json";
 function apply(t,op){
   const [k,id]=op.path.split("/");
   if(k==="settings")t.settings=op.body;
-  else{t.entries=t.entries||{};if(op.m==="DELETE")delete t.entries[id];else t.entries[id]=op.body}
+  else{t[k]=t[k]||{};if(op.m==="DELETE")delete t[k][id];else t[k][id]=op.body}
 }
 function view(){
   const t=JSON.parse(JSON.stringify(st.remote||{}));
@@ -144,6 +173,8 @@ function view(){
   const v=t.settings,a=document.activeElement;
   if(v&&a!==$("rate")&&a!==$("ppl")){$("rate").value=v.rate;$("ppl").value=v.ppl}
   render();
+  plan=Object.entries({...BASE,...t.plan}).map(([id,x])=>({...x,id})).filter(x=>!x.del);
+  renderPlan();
 }
 let busy=false,again=false;
 async function req(u,o){
@@ -175,12 +206,52 @@ $("form").onsubmit=async e=>{
   e.preventDefault();
   const amt=num($("amt").value);
   if(!amt){$("preview").textContent="금액을 숫자로 입력해 주세요.";return}
-  const x={type:$("type").value,cat:$("cat").value,amt,memo:$("memo").value.trim(),at:Date.now()};
-  const id="e"+x.at+Math.random().toString(36).slice(2,6);
+  const now=Date.now(),day=$("date").value||vn(now),other=day!==vn(now);
+  const x={type:$("type").value,cat:$("cat").value,amt,memo:$("memo").value.trim(),at:other?Date.parse(day+"T12:00:00+07:00"):now};
+  if(other)x.nt=true;
+  const id="e"+now+Math.random().toString(36).slice(2,6);
   $("amt").value="";$("memo").value="";$("amt").oninput();
   push({m:"PUT",path:"entries/"+id,body:x});
 };
 for(const id of ["rate","ppl"])$(id).onchange=()=>push({m:"PUT",path:"settings",body:{rate:$("rate").value,ppl:$("ppl").value}});
+const BASE={b0:{day:1,time:"새벽",text:"도착, 약간 환전"},b1:{day:1,time:"낮",text:"늦잠, 수영장, 마사지"},b2:{day:1,time:"저녁",text:"1군 환전, 응우옌후에 거리"},b3:{day:2,time:"06:45",text:"Grab 호출 (호텔 픽업 안 됨)"},b4:{day:2,time:"07:20",text:"미팅 장소 도착. 시간은 바우처로 확인"},b5:{day:2,time:"저녁",text:"1군에서 놀고 숙소 복귀"},b6:{day:3,time:"10:00",text:"벤탄시장"},b7:{day:3,time:"11:30",text:"전쟁박물관"},b8:{day:3,time:"13:00",text:"3군 카페"},b9:{day:3,time:"18:00",text:"롯데마트 떤빈점"},b10:{day:3,time:"밤",text:"공항 이동"}};
+let plan=[],editing=null,parmed=null;
+const WORD={새벽:"03:00",아침:"08:00",오전:"10:00",점심:"12:00",낮:"14:00",오후:"15:00",저녁:"18:00",밤:"21:00"};
+const when=t=>WORD[t]||(/^\d{1,2}:/.test(t)?t.padStart(5,"0"):"99");
+function renderPlan(){
+  const D=$("days");D.textContent="";
+  for(const day of [...new Set(plan.map(x=>x.day))].sort()){
+    const c=document.createElement("div");c.className="card day";c.innerHTML="<h3></h3><ul></ul>";
+    c.firstChild.textContent=day+"일차";
+    for(const x of plan.filter(x=>x.day===day).sort((a,b)=>when(a.time).localeCompare(when(b.time)))){
+      const li=document.createElement("li");li.innerHTML="<time></time><span></span><button type='button'>수정</button><button type='button'></button>";
+      const [t,m,e,r]=li.children;t.textContent=x.time;m.textContent=x.text;
+      r.textContent=parmed===x.id?"한 번 더":"삭제";
+      e.onclick=()=>{editing=x.id;$("pday").value=x.day;$("ptime").value=x.time;$("ptext").value=x.text;$("psave").textContent="수정 저장";$("pcancel").hidden=false;scrollTo(0,0)};
+      r.onclick=()=>{if(parmed!==x.id){parmed=x.id;renderPlan();return}parmed=null;drop(x.id)};
+      c.lastChild.append(li);
+    }
+    D.append(c);
+  }
+  if(!plan.length)D.innerHTML="<div class='card mute'>아직 일정이 없어요. 위에서 추가해 주세요.</div>";
+}
+const drop=id=>push({m:"PUT",path:"plan/"+id,body:{del:true}});
+function endEdit(){editing=null;$("ptime").value="";$("ptext").value="";$("psave").textContent="일정 추가";$("pcancel").hidden=true}
+$("pcancel").onclick=endEdit;
+$("pform").onsubmit=e=>{
+  e.preventDefault();
+  if(!st.code){alert("가계부 탭에서 여행 코드를 먼저 넣어 주세요.");return}
+  const text=$("ptext").value.trim();if(!text){$("ptext").focus();return}
+  const id=editing||"p"+Date.now()+Math.random().toString(36).slice(2,6);
+  const body={day:Number($("pday").value),time:$("ptime").value.trim(),text};
+  endEdit();push({m:"PUT",path:"plan/"+id,body});
+};
+let clearing=false;
+$("pclear").onclick=()=>{
+  if(!st.code)return;
+  if(!clearing){clearing=true;$("pclear").textContent="4명 모두의 일정이 지워져요. 한 번 더 누르면 비워요";setTimeout(()=>{clearing=false;$("pclear").textContent="일정 전체 비우기"},4000);return}
+  clearing=false;$("pclear").textContent="일정 전체 비우기";for(const x of plan)drop(x.id);
+};
 function screen(){
   const on=!!st.code;
   $("join").hidden=on;$("shared").hidden=!on;$("add").disabled=!on;
@@ -214,6 +285,7 @@ $("leave").onclick=()=>{
   if(st.queue.length){say("보내지 못한 기록이 있어요. 연결된 뒤에 바꿔 주세요.");return}
   st={code:"",remote:{},queue:[]};save();$("code").value="";screen();
 };
+$("date").value=vn(Date.now());
 try{const s=JSON.parse(localStorage.getItem(SKEY));if(s&&s.code)st=s}catch(e){}
 screen();sync();
 setInterval(()=>{if(!document.hidden)sync()},5000);
