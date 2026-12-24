@@ -61,9 +61,10 @@ nav button[aria-selected="true"]{background:var(--main);color:var(--on)}
 <select id="type" class="grow" aria-label="종류"><option value="cash">현금 지출</option><option value="card">카드 지출</option><option value="in">환전(현금 충전)</option></select>
 <select id="cat" class="grow" aria-label="분류"><option>식사</option><option>카페</option><option>교통</option><option>마사지</option><option>투어</option><option>쇼핑</option><option>기타</option></select>
 <label class="row" style="flex:1 1 100%"><span class="mute">쓴 날짜</span><input id="date" type="date" class="grow" required></label>
-<input id="amt" class="grow" inputmode="numeric" placeholder="금액 (동)" aria-label="금액 동">
+<input id="amt" class="grow" inputmode="numeric" placeholder="금액" aria-label="금액">
+<select id="unit" aria-label="통화"><option value="vnd">동 ₫</option><option value="krw">원 ₩</option></select>
 <input id="memo" class="grow" placeholder="메모" aria-label="메모">
-<div class="mute num" id="preview" style="flex:1 1 100%">금액의 원화 환산이 여기에 보여요</div>
+<div class="mute num" id="preview" style="flex:1 1 100%">동은 원화로, 원은 동으로 환산해 보여요</div>
 <button class="go" id="add" type="submit" style="flex:1 1 100%" disabled>기록하기</button>
 </form>
 <div class="card"><div id="list"><div class="mute">먼저 '환전'으로 가진 동을 넣어 주세요.</div></div></div>
@@ -89,7 +90,7 @@ nav button[aria-selected="true"]{background:var(--main);color:var(--on)}
 <div class="mute">'길찾기'를 누르면 구글 지도가 현재 위치에서 안내해요. 주소는 복사해서 Grab에 붙여넣으세요.</div>
 <div class="card">
 <strong>주변 찾기</strong>
-<select id="area" aria-label="지역" style="width:100%;margin:8px 0"><option value="">내 현재 위치 주변</option><option value="253 Nguyen Van Troi, Phu Nhuan">숙소 주변</option><option value="Dong Khoi, District 1">1군 (동커이·응우옌후에)</option><option value="Ben Thanh Market">벤탄시장 주변</option><option value="District 3, Ho Chi Minh City">3군</option></select>
+<select id="area" aria-label="지역" style="width:100%;margin:8px 0"><option value="">내 현재 위치 주변</option><option value="253 Nguyen Van Troi, Phu Nhuan">숙소 주변</option><option value="Dong Khoi, District 1">1군 (동커이·응우옌후에)</option><option value="Ben Thanh Market">벤탄시장 주변</option><option value="District 3, Ho Chi Minh City">3군</option><option value="Thao Dien, Ho Chi Minh City">2군 타오디엔</option><option value="Le Thanh Ton, District 1">레탄톤</option><option value="Thao Dien, District 2, Ho Chi Minh City">2군 타오디엔</option><option value="Le Thanh Ton, District 1, Ho Chi Minh City">레탄톤 (일본인 거리)</option></select>
 <div class="row" id="finds"></div>
 <div class="mute" style="margin-top:8px">구글 지도에서 열려요. 평점과 리뷰 수를 보고 고르세요.</div>
 </div>
@@ -100,7 +101,7 @@ nav button[aria-selected="true"]{background:var(--main);color:var(--on)}
 <nav role="tablist"><button data-t="money" aria-selected="true">가계부</button><button data-t="plan" aria-selected="false">일정</button><button data-t="map" aria-selected="false">지도</button></nav>
 <script>
 const $=id=>document.getElementById(id);
-const P=[["숙소 · Eastin Grand","253 Nguyễn Văn Trỗi, Phú Nhuận"],["투어 미팅 장소","112 Trần Hưng Đạo, Quận 1"],["Quý Phi 마사지","284F Nguyễn Trọng Tuyển, Phú Nhuận"],["Oasis Cafe","176/1b Lê Văn Sỹ, Phú Nhuận"],["Eximbank 환전","135 Đồng Khởi, Quận 1"],["응우옌후에 거리","Phố đi bộ Nguyễn Huệ, Quận 1"],["벤탄시장","Chợ Bến Thành, Quận 1"],["전쟁박물관","War Remnants Museum, Quận 3"],["The Melbourne Cafe","137 Nguyễn Đình Chiểu, Quận 3"],["롯데마트 떤빈","20 Cộng Hòa, Tân Bình"],["떤선녓 공항","Tan Son Nhat International Airport"]];
+const P=[["숙소 · Eastin Grand","253 Nguyễn Văn Trỗi, Phú Nhuận"],["투어 미팅 장소","112 Trần Hưng Đạo, Quận 1"],["Quý Phi 마사지","284F Nguyễn Trọng Tuyển, Phú Nhuận"],["Oasis Cafe","176/1b Lê Văn Sỹ, Phú Nhuận"],["Eximbank 환전","135 Đồng Khởi, Quận 1"],["응우옌후에 거리","Phố đi bộ Nguyễn Huệ, Quận 1"],["벤탄시장","Chợ Bến Thành, Quận 1"],["전쟁박물관","War Remnants Museum, Quận 3"],["The Melbourne Cafe","137 Nguyễn Đình Chiểu, Quận 3"],["롯데마트 떤빈","20 Cộng Hòa, Tân Bình"],["2군 타오디엔","Thảo Điền, Quận 2"],["레탄톤 (일본인 거리)","Lê Thánh Tôn, Quận 1"],["2군 타오디엔","Thảo Điền, Quận 2"],["레탄톤 거리","Lê Thánh Tôn, Quận 1"],["떤선녓 공항","Tan Son Nhat International Airport"]];
 for(const [label,q] of [["☕ 카페","cafe"],["🍜 맛집","best restaurants"],["💆 마사지","best massage spa"],["📸 관광지","tourist attractions"],["🍺 술집","bar"],["💱 환전","money exchange"],["🏪 편의점","convenience store"],["💊 약국","pharmacy"]]){
   const a=document.createElement("a");a.className="find";a.textContent=label;a.target="_blank";a.rel="noopener";
   const set=()=>{const at=$("area").value;a.href="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(at?q+" near "+at:q)};
@@ -126,11 +127,13 @@ let st={code:"",remote:{},queue:[]};
 const vn=t=>new Date(t+7*36e5).toISOString().slice(0,10);
 const num=v=>Number(String(v).replace(/[^\d.]/g,""))||0;
 const rate=()=>num($("rate").value)||19;
+const vnd=x=>x.krw?x.krw*rate():x.amt;
+const won=x=>x.krw?x.krw.toLocaleString("ko-KR")+"원":w(x.amt);
 const d=n=>Math.round(n).toLocaleString("ko-KR")+" ₫";
 const w=n=>Math.round(n/rate()).toLocaleString("ko-KR")+"원";
 function render(){
   let bal=0,spent=0;
-  for(const x of items){if(x.type==="in")bal+=x.amt;else{spent+=x.amt;if(x.type==="cash")bal-=x.amt}}
+  for(const x of items){if(x.type==="in")bal+=x.amt;else{spent+=vnd(x);if(x.type==="cash"&&!x.krw)bal-=x.amt}}
   $("bal").textContent=d(bal);$("balw").textContent="≈ "+w(bal);
   $("spent").textContent="총지출 "+d(spent)+" (≈"+w(spent)+")";
   $("split").textContent="1인 ≈"+w(spent/(num($("ppl").value)||1));
@@ -141,10 +144,10 @@ function render(){
     const day=vn(x.at);
     if(day!==last){
       last=day;const t=new Date(day+"T00:00:00Z"),h=document.createElement("h3");
-      const sum=items.filter(y=>vn(y.at)===day&&y.type!=="in").reduce((n,y)=>n+y.amt,0);
+      const sum=items.filter(y=>vn(y.at)===day&&y.type!=="in").reduce((n,y)=>n+vnd(y),0);
       h.innerHTML="<span></span><span class='num'></span>";
       h.children[0].textContent=(t.getUTCMonth()+1)+"월 "+t.getUTCDate()+"일 ("+"일월화수목금토"[t.getUTCDay()]+")";
-      h.children[1].textContent="지출 "+d(sum);L.append(h);
+      h.children[1].textContent="지출 "+d(sum)+" (≈"+w(sum)+")";L.append(h);
     }
     const r=document.createElement("div");r.className="item";
     r.innerHTML="<div><div></div><div class='mute'></div></div><div class='amt num'><div></div><button type='button'></button></div>";
@@ -152,7 +155,9 @@ function render(){
     l.textContent=(x.type==="in"?"환전":x.cat)+(x.memo?" · "+x.memo:"");
     m.textContent=(x.nt?"":new Date(x.at+7*36e5).toISOString().slice(11,16)+" · ")+({in:"현금 충전",cash:"현금",card:"카드"})[x.type];
     const [a,b]=r.children[1].children;
-    a.textContent=(x.type==="in"?"+":"−")+d(x.amt);if(x.type==="in")a.className="plus";
+    const sign=x.type==="in"?"+":"−",sub=document.createElement("div");sub.className="mute";
+    a.textContent=sign+(x.krw?won(x):d(x.amt));sub.textContent=x.krw?"원화 결제":"≈"+won(x);
+    a.append(sub);if(x.type==="in")a.classList.add("plus");
     b.textContent=armed===x.id?"한 번 더 눌러 삭제":"삭제";
     b.onclick=()=>{if(armed!==x.id){armed=x.id;render();return}remove(x.id)};
     L.append(r);
@@ -201,7 +206,9 @@ async function sync(){
 }
 function push(op){st.queue.push(op);save();view();sync()}
 function remove(id){armed=null;push({m:"DELETE",path:"entries/"+id})}
-$("amt").oninput=()=>{const n=num($("amt").value);$("preview").textContent=n?d(n)+" ≈ "+w(n):"금액의 원화 환산이 여기에 보여요"};
+$("amt").oninput=()=>{const n=num($("amt").value),k=$("unit").value==="krw";$("preview").textContent=n?(k?n.toLocaleString("ko-KR")+"원 ≈ "+d(n*rate()):d(n)+" ≈ "+w(n)):"동은 원화로, 원은 동으로 환산해 보여요"};
+$("unit").onchange=$("amt").oninput;
+$("type").onchange=()=>{const x=$("type").value==="in";if(x)$("unit").value="vnd";$("unit").disabled=x;$("amt").oninput()};
 $("form").onsubmit=async e=>{
   e.preventDefault();
   const amt=num($("amt").value);
@@ -209,6 +216,7 @@ $("form").onsubmit=async e=>{
   const now=Date.now(),day=$("date").value||vn(now),other=day!==vn(now);
   const x={type:$("type").value,cat:$("cat").value,amt,memo:$("memo").value.trim(),at:other?Date.parse(day+"T12:00:00+07:00"):now};
   if(other)x.nt=true;
+  if($("unit").value==="krw"){x.krw=amt;x.amt=Math.round(amt*rate())}
   const id="e"+now+Math.random().toString(36).slice(2,6);
   $("amt").value="";$("memo").value="";$("amt").oninput();
   push({m:"PUT",path:"entries/"+id,body:x});
