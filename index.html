@@ -45,7 +45,15 @@ nav button[aria-selected="true"]{background:var(--main);color:var(--on)}
 <div class="num" id="balw">≈ 0원</div>
 <div class="stats num"><span id="spent">총지출 0 ₫</span><span id="split">1인 0원</span></div>
 </header>
-<div class="mute" id="status">저장소 연결 중…</div>
+<div class="mute" id="status">불러오는 중…</div>
+<div class="card row" id="join" hidden>
+<strong style="flex:1 1 100%">공용 가계부 참여</strong>
+<div class="mute" style="flex:1 1 100%">친구에게 받은 여행 코드를 넣어 주세요. 처음 만드는 사람은 '새 코드'를 누르고 복사해서 단톡방에 보내세요.</div>
+<input id="code" class="grow" placeholder="여행 코드 (10자 이상)" autocapitalize="off" autocorrect="off" aria-label="여행 코드">
+<button type="button" id="newcode">새 코드</button>
+<button type="button" class="go" id="joinbtn" style="flex:1 1 100%">참여하기</button>
+</div>
+<div class="row mute" id="shared" hidden><span id="codeshow" style="flex:1 1 100%"></span><button type="button" id="copycode">코드 복사</button><button type="button" id="leave">코드 바꾸기</button></div>
 
 <section id="t-money">
 <style>#t-money,#t-plan,#t-map{display:flex;flex-direction:column;gap:10px}#list div.item{display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}#list .amt{text-align:right;white-space:nowrap}#list .plus{color:var(--main);font-weight:800}#list button{padding:2px 8px;font-size:12px}</style>
@@ -92,8 +100,10 @@ function tab(t){for(const k of ["money","plan","map"]){$("t-"+k).hidden=k!==t}do
 let cur="money";
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>tab(cur=b.dataset.t));
 
-let items=[],db=null,armed=null;
-const KEY="hcm-ledger";
+const DB="https://vietnam-756b5-default-rtdb.asia-southeast1.firebasedatabase.app";
+let items=[],armed=null;
+const KEY="hcm-ledger",SKEY="hcm-shared";
+let st={code:"",remote:{},queue:[]};
 const num=v=>Number(String(v).replace(/[^\d.]/g,""))||0;
 const rate=()=>num($("rate").value)||19;
 const d=n=>Math.round(n).toLocaleString("ko-KR")+" ₫";
@@ -119,13 +129,47 @@ function render(){
     L.append(r);
   }
 }
-const local=()=>{try{localStorage.setItem(KEY,JSON.stringify({items,rate:$("rate").value,ppl:$("ppl").value}))}catch(e){$("status").textContent="저장하지 못했어요. 이 화면을 닫으면 기록이 사라져요."}};
-const fail=()=>{$("status").textContent="저장하지 못했어요. 인터넷을 확인하고 다시 기록해 주세요."};
-async function remove(id){
-  armed=null;
-  if(db){try{await db.doc("entries/"+id).delete()}catch(e){fail()}}
-  else{items=items.filter(x=>x.id!==id);local();render()}
+const say=t=>{$("status").textContent=t};
+const save=()=>{try{localStorage.setItem(SKEY,JSON.stringify(st))}catch(e){say("이 폰에 저장하지 못했어요. 화면을 닫지 마세요.")}};
+const url=p=>DB+"/trips/"+encodeURIComponent(st.code)+(p?"/"+p:"")+".json";
+function apply(t,op){
+  const [k,id]=op.path.split("/");
+  if(k==="settings")t.settings=op.body;
+  else{t.entries=t.entries||{};if(op.m==="DELETE")delete t.entries[id];else t.entries[id]=op.body}
 }
+function view(){
+  const t=JSON.parse(JSON.stringify(st.remote||{}));
+  st.queue.forEach(op=>apply(t,op));
+  items=Object.entries(t.entries||{}).map(([id,x])=>({...x,id}));
+  const v=t.settings,a=document.activeElement;
+  if(v&&a!==$("rate")&&a!==$("ppl")){$("rate").value=v.rate;$("ppl").value=v.ppl}
+  render();
+}
+let busy=false,again=false;
+async function req(u,o){
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),10000);
+  try{const r=await fetch(u,{...o,signal:c.signal,cache:"no-store"});if(!r.ok)throw Object.assign(new Error(),{status:r.status});return await r.json()}
+  finally{clearTimeout(t)}
+}
+async function sync(){
+  if(!st.code)return;
+  if(busy){again=true;return}
+  busy=true;
+  try{
+    while(st.queue.length){
+      const op=st.queue[0];
+      await req(url(op.path),{method:op.m,body:op.body?JSON.stringify(op.body):undefined});
+      apply(st.remote,op);st.queue.shift();save();
+    }
+    st.remote=await req(url(""))||{};save();view();
+    say("공유 중 · 모두 최신이에요.");
+  }catch(e){
+    view();
+    say(e.status===401||e.status===403?"공유 저장소가 거절했어요. Firebase 규칙을 게시했는지 확인해 주세요.":"연결 안 됨 · 보내지 못한 기록 "+st.queue.length+"건 (연결되면 자동 전송)");
+  }finally{busy=false;if(again){again=false;sync()}}
+}
+function push(op){st.queue.push(op);save();view();sync()}
+function remove(id){armed=null;push({m:"DELETE",path:"entries/"+id})}
 $("amt").oninput=()=>{const n=num($("amt").value);$("preview").textContent=n?d(n)+" ≈ "+w(n):"금액의 원화 환산이 여기에 보여요"};
 $("form").onsubmit=async e=>{
   e.preventDefault();
@@ -134,24 +178,47 @@ $("form").onsubmit=async e=>{
   const x={type:$("type").value,cat:$("cat").value,amt,memo:$("memo").value.trim(),at:Date.now()};
   const id="e"+x.at+Math.random().toString(36).slice(2,6);
   $("amt").value="";$("memo").value="";$("amt").oninput();
-  if(db){try{await db.doc("entries/"+id).set(x)}catch(e2){fail();$("amt").value=amt;$("memo").value=x.memo}}
-  else{items.push({...x,id});local();render()}
+  push({m:"PUT",path:"entries/"+id,body:x});
 };
-for(const id of ["rate","ppl"])$(id).onchange=()=>{render();if(db)db.doc("meta/settings").set({rate:$("rate").value,ppl:$("ppl").value}).catch(fail);else local()};
-function useLocal(){
-  try{const s=JSON.parse(localStorage.getItem(KEY));if(s){items=s.items||[];$("rate").value=s.rate||19;$("ppl").value=s.ppl||4}}catch(e){}
-  $("status").textContent="이 기기 브라우저에만 저장돼요.";$("add").disabled=false;render();
+for(const id of ["rate","ppl"])$(id).onchange=()=>push({m:"PUT",path:"settings",body:{rate:$("rate").value,ppl:$("ppl").value}});
+function screen(){
+  const on=!!st.code;
+  $("join").hidden=on;$("shared").hidden=!on;$("add").disabled=!on;
+  $("codeshow").textContent="여행 코드: "+st.code;
+  if(!on)say("여행 코드를 넣으면 기록할 수 있어요.");
+  view();
 }
-async function start(){
-  try{db=window.claude?.use?await window.claude.use("db"):null}catch(e){db=null}
-  if(!db)return useLocal();
-  db.collection("entries").onSnapshot(s=>{items=s.docs.map(q=>({...q.data(),id:q.id}));$("status").textContent="기록이 자동 저장돼요.";$("add").disabled=false;render()},fail);
-  db.doc("meta/settings").onSnapshot(s=>{if(s.exists){const v=s.data();$("rate").value=v.rate;$("ppl").value=v.ppl;render()}},()=>{});
-}
-const hot=window.claude?.hot;
-function boot(s){if(s.tab)tab(cur=s.tab);for(const k of ["amt","memo","type","cat"])if(s[k])$(k).value=s[k];render();start()}
-hot?.snapshot?.(()=>({tab:cur,amt:$("amt").value,memo:$("memo").value,type:$("type").value,cat:$("cat").value}));
-hot?.ready?hot.ready(boot):boot(hot?.data??{});
+$("newcode").onclick=()=>{
+  const abc="abcdefghjkmnpqrstuvwxyz23456789";
+  $("code").value="hcm-"+[...crypto.getRandomValues(new Uint8Array(10))].map(n=>abc[n%abc.length]).join("");
+};
+$("joinbtn").onclick=async()=>{
+  const code=$("code").value.trim();
+  if(!/^[A-Za-z0-9_-]{10,40}$/.test(code)){say("코드는 영문·숫자·-·_ 10자 이상이에요.");return}
+  say("연결 중…");$("joinbtn").disabled=true;
+  st={code,remote:{},queue:[]};
+  try{
+    st.remote=await req(url(""))||{};
+    let old=[];try{old=JSON.parse(localStorage.getItem(KEY)).items||[]}catch(e){}
+    for(const {id,...x} of old)st.queue.push({m:"PUT",path:"entries/"+id,body:x});
+    save();try{localStorage.removeItem(KEY)}catch(e){}
+    screen();sync();
+  }catch(e){
+    st={code:"",remote:{},queue:[]};
+    say(e.status?"공유 저장소가 거절했어요. Firebase 규칙을 게시했는지 확인해 주세요.":"연결하지 못했어요. 인터넷을 확인해 주세요.");
+  }
+  $("joinbtn").disabled=false;
+};
+$("copycode").onclick=()=>navigator.clipboard.writeText(st.code).then(()=>$("copycode").textContent="복사됨",()=>$("copycode").textContent="길게 눌러 복사");
+$("leave").onclick=()=>{
+  if(st.queue.length){say("보내지 못한 기록이 있어요. 연결된 뒤에 바꿔 주세요.");return}
+  st={code:"",remote:{},queue:[]};save();$("code").value="";screen();
+};
+try{const s=JSON.parse(localStorage.getItem(SKEY));if(s&&s.code)st=s}catch(e){}
+screen();sync();
+setInterval(()=>{if(!document.hidden)sync()},5000);
+addEventListener("online",sync);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});
 </script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
 </body>
